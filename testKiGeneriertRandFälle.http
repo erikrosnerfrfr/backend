@@ -1,0 +1,170 @@
+// Rufe alle User ab. Zu Beginn sollten keine User in der Datenbank sein.
+###
+GET http://localhost/api/publicUsers
+
+// Lege ersten User an, der Administrator ist
+###
+POST http://localhost/api/publicUsers
+Content-Type: application/json
+
+{
+    "userID": "admin",
+    "firstName": "Udo",
+    "lastName": "Müller",
+    "password": "123",
+    "isAdministrator": true
+}
+
+// Überprüfe, ob der 'admin' User korrekt angelegt wurde
+###
+GET http://localhost/api/publicUsers/admin
+
+// Lege zweiten User an. Prüfe UserID sowie den Namen, ob die Angaben korrekt sind.
+###
+POST http://localhost/api/publicUsers
+Content-Type: application/json
+
+{
+    "userID": "manfred",
+    "firstName": "Susi",
+    "lastName": "Sunkist",
+    "password": "asdf"
+}
+
+// Rufe alle User ab. Es sollten 2 User zurückgegeben werden.
+###
+GET http://localhost/api/publicUsers
+
+// Versuch, User ohne userID anzulegen -> Erwarte 400 Bad Request
+### //user ohne ID anlegen
+POST http://localhost/api/publicUsers
+Content-Type: application/json
+
+{
+    "firstName": "Ohne",
+    "lastName": "ID",
+    "password": "123",
+    "isAdministrator": true
+}
+
+// Versuch, User ohne password anzulegen -> Erwarte 400 Bad Request
+### //user ohne Passwort anlegen
+POST http://localhost/api/publicUsers
+Content-Type: application/json
+
+{
+    "userID": "nopass",
+    "firstName": "Ohne",
+    "lastName": "Passwort"
+}
+
+// Versuch, User mit bereits existierender userID anzulegen ('admin') -> Erwarte 409 Conflict oder 400 Bad Request
+### // Doppelte userID
+POST http://localhost/api/publicUsers
+Content-Type: application/json
+
+{
+    "userID": "admin",
+    "firstName": "Doppelgänger",
+    "lastName": "Admin",
+    "password": "neu"
+}
+
+// Lege einen dritten User an, um PUT und DELETE zu testen
+###
+POST http://localhost/api/publicUsers
+Content-Type: application/json
+
+{
+    "userID": "tester",
+    "firstName": "Max",
+    "lastName": "Mustermann",
+    "password": "test"
+}
+
+// Ändere beim User 'tester' den Namen.
+###
+PUT http://localhost/api/publicUsers/admin
+Content-Type: application/json
+
+{
+    "firstName": "Marina",
+    "lastName": "Sauerbier",
+    "password": "1"
+}
+
+// Rufe den User 'tester' ab, um die Namensänderung zu prüfen.
+###
+GET http://localhost/api/publicUsers/tester
+
+// Versuch, die userID des Users 'tester' nachträglich zu ändern -> Erwarte 400 Bad Request oder 409 Conflict oder einfach Ignorieren (200 OK), aber die ID sollte *nicht* geändert werden.
+### // Versuch, userID zu ändern
+PUT http://localhost/api/publicUsers/tester
+Content-Type: application/json
+
+{
+    "userID": "neueID",
+    "firstName": "Marina",
+    "lastName": "Sauerbier"
+}
+
+// Prüfe, ob die userID des Users 'tester' immer noch "tester" ist
+###
+GET http://localhost/api/publicUsers/tester
+
+// Rufe den User mit UserID 'neueID' ab. Sollte 404 Not Found liefern, wenn die ID-Änderung verhindert wurde.
+###
+GET http://localhost/api/publicUsers/neueID
+
+// Versuch, einen User zu aktualisieren, der nicht existiert (admin2) -> Erwarte 404 Not Found
+###
+PUT http://localhost/api/publicUsers/admin2
+Content-Type: application/json
+
+{
+    "firstName": "Nicht",
+    "lastName": "Vorhanden"
+}
+
+// Lösche den User mit der User-ID manfred
+###
+DELETE http://localhost/api/publicUsers/manfred
+
+// Versuch, den gelöschten User abzurufen -> Erwarte 404 Not Found
+###
+GET http://localhost/api/publicUsers/manfred
+
+// Versuch, einen nicht existierenden User zu löschen (admin2) -> Erwarte 404 Not Found oder 204 No Content/200 OK, wenn idempotent implementiert
+###
+DELETE http://localhost/api/publicUsers/admin2
+
+// Stress-Test: Versuche 50 User schnell hintereinander anzulegen
+### // Stress-Test: User 1
+POST http://localhost/api/publicUsers
+Content-Type: application/json
+
+{ "userID": "stress_1", "firstName": "Stress", "lastName": "User1", "password": "s1" }
+### // Stress-Test: User 2
+POST http://localhost/api/publicUsers
+Content-Type: application/json
+
+{ "userID": "stress_2", "firstName": "Stress", "lastName": "User2", "password": "s2" }
+### // ... bis 50. Hier nur Platzhalter, du müsstest die weiteren 48 manuell einfügen oder ein Tool nutzen, das Schleifen unterstützt.
+
+// Stress-Test: Versuche 50 Abfragen schnell hintereinander
+### // Stress-Test: Abfrage 1
+GET http://localhost/api/publicUsers/admin
+### // Stress-Test: Abfrage 2
+GET http://localhost/api/publicUsers/tester
+### // ... bis 50, z.B. alle User abrufen, wenn die Last hoch ist.
+GET http://localhost/api/publicUsers
+
+// Aufräumen: Lösche die verbleibenden User
+###
+DELETE http://localhost/api/publicUsers/admin
+###
+DELETE http://localhost/api/publicUsers/tester
+### // Lösche alle Stress-User (hier nur die ersten 2 als Beispiel)
+DELETE http://localhost/api/publicUsers/stress_1
+###
+DELETE http://localhost/api/publicUsers/stress_2

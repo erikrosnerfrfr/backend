@@ -1,0 +1,9 @@
+{
+    "server": {
+        "port": 443,
+        "apiPrefix": "/api"
+    }
+    ,"database": {
+        "mongoUri": "mongodb://127.0.0.1:27017/we2"
+    }
+}
