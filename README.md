@@ -23,3 +23,5 @@
 The HTTPS server uses `key.pem` and `cert.pem` from the project root and listens on port `443` by default. MongoDB URI and server port can be changed in `config/default.json`.
 
 To compile and start the server instead, run `npm start`.
+
+If your browser flags the backend as insecure despite cert.pem and key.pem and blocks the frontend, open https://localhost:443 once in your browser and trust the certificate. The connection should work afterward.
