@@ -3,7 +3,36 @@ import { DegreeCourseApplication } from './degreeCourseApplication.model';
 import {IDegreeCourseApplication, DegreeCourseApplicationDocument } from './degreeCourseApplication.model';
 import { DegreeCourse, IDegreeCourse } from '../degreeCourses/degreeCourses.model';
 
-export async function getAllDegreeCourseApplications(targetID: ParsedQs): Promise <IDegreeCourseApplication []> {
+export interface IDegreeCourseApplicationWithCourse extends IDegreeCourseApplication {
+    id: string;
+    degreeCourseName: string | null;
+    universityShortName: string | null;
+    departmentShortName: string | null;
+}
+
+async function addCourseDetails(applications: DegreeCourseApplicationDocument[]): Promise<IDegreeCourseApplicationWithCourse[]> {
+    const courseIDs = [...new Set(applications.map(application => application.degreeCourseID))];
+    const courses = await DegreeCourse.find({_id: {$in: courseIDs}})
+        .select('name universityShortName departmentShortName')
+        .lean();
+    const coursesByID = new Map(courses.map(course => [String(course._id), course]));
+
+    return applications.map(application => {
+        const course = coursesByID.get(application.degreeCourseID);
+        return {
+            id: application.id,
+            applicantUserID: application.applicantUserID,
+            degreeCourseID: application.degreeCourseID,
+            targetPeriodYear: application.targetPeriodYear,
+            targetPeriodShortName: application.targetPeriodShortName,
+            degreeCourseName: course?.name ?? null,
+            universityShortName: course?.universityShortName ?? null,
+            departmentShortName: course?.departmentShortName ?? null
+        };
+    });
+}
+
+export async function getAllDegreeCourseApplications(targetID: ParsedQs): Promise<IDegreeCourseApplicationWithCourse[]> {
     try {
 
         if (targetID) {
@@ -14,7 +43,7 @@ export async function getAllDegreeCourseApplications(targetID: ParsedQs): Promis
                 return [];
             }
 
-            return applications;
+            return await addCourseDetails(applications);
         }
             const applications: DegreeCourseApplicationDocument[] = await DegreeCourseApplication.find({});
     
@@ -24,7 +53,7 @@ export async function getAllDegreeCourseApplications(targetID: ParsedQs): Promis
             }
     
             console.log("all applications returned")
-            return applications;
+            return await addCourseDetails(applications);
     
         } catch (error: unknown) {
             console.error("Error: Failed fetching all applications: " + error);
@@ -32,7 +61,7 @@ export async function getAllDegreeCourseApplications(targetID: ParsedQs): Promis
         }
 }
 
-export async function getMyApplications(userID: string): Promise <IDegreeCourseApplication []>{
+export async function getMyApplications(userID: string): Promise<IDegreeCourseApplicationWithCourse[]> {
     try {
             const myApplications: DegreeCourseApplicationDocument[] = await DegreeCourseApplication.find({applicantUserID: userID});
     
@@ -42,7 +71,7 @@ export async function getMyApplications(userID: string): Promise <IDegreeCourseA
             }
     
             console.log("all applications returned")
-            return myApplications;
+            return await addCourseDetails(myApplications);
     
         } catch (error: unknown) {
             console.error("Error: Failed fetching all of user: "+ userID +" applications: " + error);

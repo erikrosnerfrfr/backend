@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createDegreeCourseApplication, getAllDegreeCourseApplications, getMyApplications, updateDegreeCourseApplication, deleteApplication} from "./degreeCourseApplication.service";
+import { createDegreeCourseApplication, getAllDegreeCourseApplications, getMyApplications, updateDegreeCourseApplication, deleteApplication, IDegreeCourseApplicationWithCourse } from "./degreeCourseApplication.service";
 import {isAuthenticated, isAdmin} from "../middleware/middleware";
 import { IDegreeCourseApplication } from "./degreeCourseApplication.model";
 
@@ -12,14 +12,14 @@ router.get("/", isAuthenticated, isAdmin, async (_req, res) => {
     console.log(degreeCourseID);
     
     console.log(targetID);
-    const applications: IDegreeCourseApplication[] = await getAllDegreeCourseApplications(targetID);
+    const applications: IDegreeCourseApplicationWithCourse[] = await getAllDegreeCourseApplications(targetID);
     return res.status(200).json(applications);
 });
 
 router.get("/myApplications", isAuthenticated, async (_req, res) => {
     
     const userID: string = (_req as any).user.userID;
-    const applications: IDegreeCourseApplication[] = await getMyApplications(userID);
+    const applications: IDegreeCourseApplicationWithCourse[] = await getMyApplications(userID);
     return res.status(200).json(applications);   
 });
 

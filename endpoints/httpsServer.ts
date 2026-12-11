@@ -41,6 +41,7 @@ async function main() {
         origin: 'http://localhost:3000', // Dein Frontend
         methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
         allowedHeaders: ['Authorization', 'Content-Type'],
+        exposedHeaders: ['Authorization'],
         credentials: true
     }));
 
